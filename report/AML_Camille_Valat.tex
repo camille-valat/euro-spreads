@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,hmargin=2.3cm,vmargin=2.1cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,array,enumitem,titlesec,xcolor}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{declare}{HTML}{E06666}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\setlength{\textfloatsep}{8pt}\setlength{\intextsep}{6pt}\setlength{\floatsep}{6pt}
+\graphicspath{{plots/}}
+\setlist{nosep,leftmargin=2em,topsep=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{11pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\title{\vspace{-1.5cm}\textbf{Has the euro-area core/periphery map survived?}\\[3pt]
+\large Evidence from sovereign spreads, 2000--2026}
+\author{Camille Valat, 24 December 2026\thanks{Code and figures \url{https://github.com/camille-valat/euro-spreads}}\\[2pt]
+\normalsize DSBA, Advanced Machine Learning. Professor: Paul Dubois}
+\date{\vspace{-1.1cm}}
+
+\begin{document}
+\maketitle
+
+\begin{tcolorbox}[colback=declare!7,colframe=declare,boxrule=0.5pt,arc=1.5pt,left=7pt,right=7pt,top=3pt,bottom=3pt,fontupper=\small]
+\textbf{Declaration of AI usage.} I used AI for the following tasks.
+\begin{itemize}
+\item \textbf{Research (mathematics / code).} I used AI to refine the question, retrieve the data and write, debug and review parts of the Python code.
+\item \textbf{Analysis of the results.} AI helped me check how October 2026 affected the estimates, implement the 35-month reconstruction and identify conclusions the data could not support.
+\item \textbf{Rephrasing the report.} I used AI to draft and edit parts of the report, redraw the figures and review the final wording against the results.
+\end{itemize}
+\end{tcolorbox}
+
+\section{Introduction}
+
+In November 2011, France's ten-year government bond yield was 154 basis points above Germany's. In November 2026, the difference was almost exactly the same, at 152 basis points. Yet six countries in my sample had wider spreads than France in the first month. In the second, none did.
+
+I use the term \emph{spread} for this difference in yields. One hundred basis points (bp) equal one percentage point. The distinction between a core and a periphery goes back to work on European monetary integration \cite{bayoumi,campos}. During the debt crisis, it also became a way to group countries whose borrowing costs rose sharply relative to Germany's \cite{cronin}.
+
+Do the same countries still move together? I expected the old split to have weakened and France to have moved closer to the periphery. A simple implication of that idea is that French spreads should rise and fall more often in step with Italian and Spanish spreads.
+
+The result that made me reconsider was the French correlation with Italy. It hardly changed. Most of the shift in France's relative position came from the other side of the comparison, especially Austria.
+
+\section{Data}
+
+I use the ECB's monthly ten-year yields \cite{ecb} for eleven countries from January 2000 to November 2026 (323 months). I subtract the German yield from the other ten yields. A spread can widen when the country's own yield rises, when the German yield falls, or both. Section~\ref{sec:critical} examines how this common benchmark affects the comparison.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.88\textwidth]{spreads.pdf}
+\caption{Ten-year spreads against Germany, log scale. France is the thick blue line.}
+\label{fig:spreads}
+\end{figure}
+
+Before 2008 some spreads were negative. Figure~\ref{fig:spreads} floors values at 1 bp for the log scale only. Greece reached 2,739 bp during the crisis. More recently, France went from 83 bp in December 2024 to 152 bp in November 2026, including a rise of 51 bp in October alone.
+
+I compare monthly changes in bp. My core comprises the Netherlands, Austria and Finland. For the periphery I use Italy, Spain, Portugal, Ireland and Greece \cite{cronin}. I cluster all ten countries but leave France and Belgium out of both reference groups. I want to classify France, and Belgium already had a wider spread than the three core countries in 2011.
+
+I fix two 60-month windows, January 2010 to December 2014 and December 2021 to November 2026. This avoids selecting a break date after seeing the results.
+
+The missing Greek yield in July 2015 leaves two changes missing. I also exclude the Greek change of $-$1,015 bp in March 2012 because it spans the debt restructuring. I use pairwise correlations and check what happens when I restore that observation.
+
+\section{Methods}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Method & What it answers & Main choice \\
+\midrule
+Hierarchical clustering & Who moves together? & $\sqrt{2(1-\rho)}$ distance \cite{mantegna}, average linkage \\
+Rolling correlations, PCA & When did France move? & PCA on standardised changes \\
+Gaussian mixture & Which months are volatile? & PC1 and PC2, selection by BIC \\
+NMF & What explains spread levels? & Levels since 2008, scaled by country \\
+Huber regression & Who reacts to common moves? & Index excluding the country studied \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+I keep the sign of $\rho$ to separate countries moving in opposite directions. Average linkage merges the groups with the smallest mean distance between members. It gave the highest cophenetic correlation of four linkage rules in both periods (0.925 and 0.811).
+
+I cut each tree into two to five clusters and keep the highest mean silhouette score. It compares distances within a cluster with those to the nearest other cluster. I repeat this search on 1,000 panels shuffled independently by country, breaking both serial and cross-country dependence.
+
+I form 95\% percentile intervals by resampling three-month blocks of all countries together, independently in each period. I use 1,000 draws for the correlation comparison, 300 per rolling window and 500 for the regressions.
+
+\section{Results}
+
+\subsection{Which countries still cluster together?}
+
+In both windows the silhouette peaks at two clusters. In 2010--14, Portugal, Ireland and Greece form one cluster. Italy and Spain stay with France and the core. The score is 0.230, above the 95th percentile of 0.091 on shuffled data.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.93\textwidth]{trees.pdf}
+\caption{Clustering of monthly spread changes. Dashed lines give the two-group cuts.}
+\label{fig:clustering}
+\end{figure}
+
+The recent tree isolates the Netherlands. Its score is 0.166, above the shuffled 95th percentile of 0.098. These tests assess each tree separately. They do not establish that the decline in the score is significant.
+
+\subsection{France's earlier tilt towards the core has weakened}
+
+The share of bootstrap draws grouping France with Portugal rises from 28.5\% to 92\%. The recent tree helps explain why. Nine countries share a cluster. To place France more precisely, I subtract its mean correlation with the core from its mean correlation with the periphery.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.86\textwidth]{correlations.pdf}
+\caption{Mean correlations of France with the 2011 groups and their difference.}
+\label{fig:france}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Correlation of France with & 2010--14 & Recent & Change & 95\% CI for change \\
+\midrule
+Core (mean) & $+0.64$ & $+0.37$ & $-0.28$ & $[-0.44,+0.01]$ \\
+Periphery (mean) & $+0.39$ & $+0.49$ & $+0.10$ & $[-0.07,+0.27]$ \\
+\textbf{Gap, periphery $-$ core} & $\mathbf{-0.25}$ & $\mathbf{+0.12}$ & $\mathbf{+0.38}$ & $\mathbf{[+0.09,+0.53]}$ \\
+Austria & $+0.86$ & $+0.40$ & $-0.47$ & $[-0.65,-0.14]$ \\
+Belgium & $+0.88$ & $+0.86$ & $-0.02$ & $[-0.37,+0.12]$ \\
+Italy & $+0.67$ & $+0.63$ & $-0.03$ & $[-0.27,+0.26]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gap rises by 0.38 using unrounded values. The 95\% interval for this shift excludes zero. The recent gap of $+0.12$ has an interval of $[-0.07,+0.21]$. France has lost much of its earlier tilt towards the core, but I cannot assign it confidently to either group.
+
+The French correlation with Austria fell from 0.86 to 0.40. With Italy it went from 0.67 to 0.63 and with Spain from 0.62 to 0.63. These country comparisons are exploratory since I examined all nine pairs involving France.
+
+\subsection{How unusual was October 2026?}
+
+I grouped months using the first two principal components of standardised changes since 2008. They retain 65\% of total variance. For this step I replaced missing Greek changes by the Greek mean.
+
+I compared one to five Gaussian components with diagonal or full covariance. The Bayesian information criterion favoured two with full covariance. The more volatile component captures 57 of 227 months at a probability threshold of 0.5. These include September 2012, when spreads fell sharply. The model picks up large moves in either direction.
+
+The model flags every month from March to September 2011. In 2026 it flags only October. The fitted probability falls from nearly 100\% in October to 3\% in November, even as the French spread rises another 4.3 bp.
+So far, October 2026 looks like an isolated shock rather than a long crisis like 2011.
+
+\subsection{Two similar French spreads, fifteen years apart}
+
+I return to spread levels using non-negative matrix factorisation (NMF). I take the 226 complete months since 2008 and scale each country by its mean to limit Greece's influence. In $X \approx WH$, $W$ holds monthly intensities and $H$ holds fixed country weights.
+
+A second factor lowers relative Frobenius error from 0.378 to 0.240. The gain of 0.138 exceeds the 95th percentile on 100 shuffled panels (0.097). A third falls short.\footnote{The third factor reduces the error by 0.074, against a shuffled 95th percentile of 0.086.} The profiles are stable across 20 random starts.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.90\textwidth]{nmf.pdf}
+\caption{NMF country weights, monthly intensities and contributions to the French spread.}
+\label{fig:nmf}
+\end{figure}
+
+The first profile gives high weights to Finland, Austria, the Netherlands and France. Ireland, Portugal and Greece have the largest weights in the second. In November 2011, the model recovers 147 of France's 154 bp, including 57 bp from the second factor. In November 2026 it recovers 64 of 152 bp, with less than 1 bp from that factor. Even though the model saw the entire sample, it misses 88 bp, its largest positive French residual.
+
+I froze the country means and NMF weights in December 2023. Each month I used the other nine spreads to estimate the two intensities by non-negative least squares. The model underestimated France in all 35 months. Mean absolute error was 37.0 bp, versus 5.7 bp carrying forward France's last spread. Through August 2026 the errors were already 31.3 and 4.0 bp. Only the model uses same-month peer yields, so this is a retrospective reconstruction.
+The large error is the point: what moves the other nine countries does not account for the French rise.
+
+\subsection{The groups converged around France}
+
+For each country I regress its monthly change on an intercept and the average standardised change of the other available countries. Each series uses its own mean and standard deviation since 2008. Huber regression limits the influence of large residuals. The slope $\beta$ is in bp per unit of the index.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.97\textwidth]{betas.pdf}
+\caption{Sensitivity to common moves by period (left) and in rolling 60-month windows (right).}
+\label{fig:huber}
+\end{figure}
+
+The median slope falls from 26.5 to 13.0 in the periphery and rises from 3.1 to 8.1 in the core. France moves from 7.8 to 10.8. The 95\% interval for the change, $[-2.8,+9.3]$, leaves considerable uncertainty about how much France's usual response changed.
+The two groups moved closer to each other, while I find no clear change for France.
+
+\section{Critical analysis}
+\label{sec:critical}
+
+\subsection{How solid are the results?}
+
+Restoring the March 2012 Greek change leaves Greece alone in the first tree. In the recent window, switching from Pearson to Spearman correlations isolates Greece instead of the Netherlands. I give more weight to the fixed-group comparison.
+
+Excluding October 2026 still gives a gap increase of 0.33 (95\% interval $[+0.05,+0.51]$). The French correlation with Austria barely changes, but the one with Belgium falls from 0.86 to 0.67. With October included, circular blocks of three, six or twelve months all give positive lower bounds for the shift.
+
+The final gap remains $+0.12$ with 36-month windows. Dating a break is harder. Adjacent five-year windows share 59 months, and the intervals in Figure~\ref{fig:france} are pointwise.
+
+In rolling PCA I track the direction closest to the previous one among PC2 and PC3 and orient it towards the periphery. France's loading turns positive in the last window. Yet PC2 and PC3 explain nearly equal shares of variance (10.3\% and 9.9\%). The axes can rotate with little loss of fit. Removing October reverses the sign.
+
+\subsection{What if it comes from Germany?}
+
+Falling German yields can raise all spreads together. But Germany cancels out when I subtract one spread from another. In October 2026 France's spread rose by 50.7 bp and Austria's by 6.0 bp. The 44.7 bp difference is independent of the German benchmark.
+
+At October's index value of 0.95, the Huber line gives 11.6 bp for France and assigns the observation a weight of 0.10. Dropping October lowers the least-squares slope from 15.3 to 9.4 and the Huber slope from 10.8 to 9.7.
+
+\subsection{What did not work, and what I cannot say}
+
+A full Gaussian component needs 65 mean and covariance parameters in ten dimensions, compared with five in two. Reducing the dimension costs about a third of total variance.
+
+Refitting NMF on the recent period gave cosine similarities of 0.82 and 0.55 with the full-sample profiles. The second changed too much for a direct comparison of weights.
+
+\section{Conclusion}
+
+The 2011 map has not survived intact. Portugal, Ireland and Greece no longer form a separate group. France has lost much of its earlier tilt towards the core, mainly because its link with Austria weakened, but its correlations with Italy and Spain barely moved, so I cannot say that it joined the periphery.
+
+In November 2026 France has the widest spread of the ten countries, and the common factors miss more than half of it. The reconstruction was already missing a sustained French rise before October. This looks like a French problem, although only one month follows the jump, so I cannot tell how long it will last or what caused it.
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{bayoumi} T. Bayoumi and B. Eichengreen (1993). Shocking Aspects of European Monetary Integration. In F. Torres and F. Giavazzi (eds), \emph{Adjustment and Growth in the European Monetary Union}. CUP.
+\bibitem{campos} N. F. Campos and C. Macchiarelli (2016). Core and Periphery in the European Monetary Union: Bayoumi and Eichengreen 25 years later. \emph{Economics Letters}, 147, 127--130.
+\bibitem{cronin} D. Cronin, P. Dunne and K. McQuinn (2019). Have Irish Sovereign Bonds Decoupled from the Euro Area Periphery, and Why? \emph{The Economic and Social Review}, 50(3), 529--556.
+\bibitem{ecb} European Central Bank. Long-term interest rates, IRS dataset. ECB Data Portal.
+\bibitem{mantegna} R. N. Mantegna (1999). Hierarchical structure in financial markets. \emph{Eur. Phys. J. B}, 11, 193--197.
+\end{thebibliography}}
+
+\end{document}
